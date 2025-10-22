@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 function AddTodo() {
-  const [todos, setTodos] = useState([]);
+  const [todos, setTodos] = useState(() => {
+    const saved = localStorage.getItem("todos");
+    return saved ? JSON.parse(saved) : [];
+  });
   const [todo, setTodo] = useState({
     name: "",
     description: "",
@@ -10,6 +13,12 @@ function AddTodo() {
 
   const [editIndex, setEditIndex] = useState(null);
   const [updatedTodo, setUpdatedTodo] = useState({});
+  const [searchQuery, setSearchQuery] = useState("")
+  const [filter, setFilter] = useState("All")
+
+  useEffect(() => {
+    localStorage.setItem("todos", JSON.stringify(todos))
+  },[todos])
 
   const handleAddTodo = () => {
     if (todo.name.trim() === "" || todo.description.trim() === "") return;
@@ -30,7 +39,7 @@ function AddTodo() {
     const updatedList = [...todos];
     updatedList[index] = { ...updatedList[index], ...updatedTodo };
     setTodos(updatedList);
-    setEditIndex(null); // close edit mode
+    setEditIndex(null);
   };
 
   const handleToggle = (index) => {
@@ -74,6 +83,25 @@ function AddTodo() {
 
       <br />
 
+      <div className="flex justify-center ml-90">
+        <input 
+        type="text" 
+        placeholder="Search Todos ..."
+        className="p-2 rounded-md border border-gray-400 text-black"
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        />
+        <select
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          className="p-2 rounded-md border border-gray-400 text-black"
+        >
+          <option value="all">All</option>
+          <option value="Pending">Pending</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
+
       {/* Todo List */}
       <div className="bg-lime-600 p-2 m-2 rounded-md w-1/2 ml-90">
         <h2 className="text-center">All Todos List</h2>
@@ -81,7 +109,13 @@ function AddTodo() {
           "Todos are not available!"
         ) : (
           <ul>
-            {todos.map((todo, index) => (
+            {todos
+            .filter(todo => filter === "all" || todo.status === filter)
+            .filter((todo) => 
+              todo.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              todo.description.toLowerCase().includes(searchQuery.toLowerCase())
+            )
+            .map((todo, index) => (
               <li
                 key={index}
                 className={`m-4 p-2 w-1/2 rounded-md ml-40 flex justify-between 
